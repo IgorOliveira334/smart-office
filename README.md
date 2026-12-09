@@ -1,69 +1,71 @@
-# Smart Office — Simulador de Dados
+# Smart Office
 
-Projeto em Python que simula a coleta de dados de sensores de um ambiente de escritório inteligente e exporta os registros gerados para um arquivo CSV.
+Projeto desenvolvido em Python para simular dados de sensores de um escritório inteligente (Smart Office).
 
-O simulador gera dados fictícios de temperatura, luminosidade e ocupação. O objetivo é praticar geração, organização e exportação de dados que poderiam ser utilizados em protótipos de soluções para ambientes inteligentes.
+O simulador gera medições de temperatura, luminosidade e ocupação, organiza os dados com Pandas e exporta os resultados para um arquivo CSV.
 
-## Funcionalidades
+## Tecnologias utilizadas
 
-- Geração de registros em intervalos de 15 minutos ao longo de sete dias.
-- Simulação de medições de temperatura.
-- Simulação de níveis de luminosidade, considerando períodos diurnos e noturnos.
-- Simulação do estado de ocupação do ambiente.
-- Organização dos registros em uma tabela com data e hora, identificador do sensor e valor medido.
-- Exportação dos dados para `smart_office_data.csv`.
-
-## Tecnologias e bibliotecas
-
-| Tecnologia | Utilização |
+| Tecnologia | Finalidade |
 | --- | --- |
 | Python 3 | Linguagem utilizada no simulador |
 | Pandas | Organização dos dados em DataFrame e exportação CSV |
 | NumPy | Geração de valores para as medições |
-| CSV | Formato de saída dos dados |
+| CSV | Formato de armazenamento dos dados |
 
 ## Estrutura do projeto
 
-- `simulador_smart_office.py` — script responsável pela simulação.
-- `smart_office_data.csv` — conjunto de dados gerado.
-- `README.md` — documentação do projeto.
+```text
+smart-office/
+├── data/
+│   └── smart_office_data.csv
+├── src/
+│   └── simulador_smart_office.py
+├── .gitignore
+├── README.md
+└── requirements.txt
+```
 
 ## Requisitos
 
-- Python 3.
-- pip.
+- Python 3 instalado.
+- pip disponível pelo Python.
 
 ## Como executar
 
 1. Clone o repositório:
 
-   ```bash
-   git clone https://github.com/IgorOliveira334/smart-office.git
-   ```
+```bash
+git clone https://github.com/IgorOliveira334/smart-office.git
+```
 
-2. Entre na pasta:
+2. Entre na pasta do projeto:
 
-   ```bash
-   cd smart-office
-   ```
+```bash
+cd smart-office
+```
 
 3. Instale as dependências:
 
-   ```bash
-   pip install pandas numpy
-   ```
+```bash
+py -m pip install -r requirements.txt
+```
 
 4. Execute o simulador:
 
-   ```bash
-   python simulador_smart_office.py
-   ```
+```bash
+py src/simulador_smart_office.py
+```
 
-5. O arquivo `smart_office_data.csv` será gerado ou sobrescrito na pasta atual.
+5. Após a execução, os dados serão gerados ou sobrescritos em:
+
+```text
+data/smart_office_data.csv
+```
 
 ## Formato dos dados
 
-O CSV utiliza três colunas:
+O arquivo CSV utiliza três colunas:
 
 | Coluna | Descrição |
 | --- | --- |
@@ -71,15 +73,19 @@ O CSV utiliza três colunas:
 | `sensor_id` | Identificador do sensor |
 | `valor` | Valor registrado pelo sensor |
 
-Identificadores utilizados:
+### Sensores simulados
 
 - `sensor_temp` — temperatura em graus Celsius.
 - `sensor_lux` — luminosidade em lux.
 - `sensor_ocupacao` — ocupação, representada por 0 (livre) ou 1 (ocupado).
 
-## Observações
+## Funcionamento
 
-Os valores são simulados por meio de distribuições e probabilidades definidas no script. Por isso, uma nova execução pode produzir resultados diferentes. As medições não representam leituras de sensores físicos.
+O simulador gera medições a cada 15 minutos durante sete dias.
+
+Os valores são simulados por meio de distribuições estatísticas e probabilidades definidas no código. Por isso, uma nova execução pode produzir resultados diferentes.
+
+As medições são fictícias e não representam leituras de sensores físicos.
 
 ## Possíveis evoluções
 
