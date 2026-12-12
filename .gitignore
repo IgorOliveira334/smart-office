@@ -3,4 +3,4 @@ __pycache__/
 .venv/
 venv/
 .env
-.vscode/
+.vscode/\n\n# Streamlit local secrets\n.streamlit/secrets.toml\n.streamlit/credentials.toml\n\n# Python tooling\n.pytest_cache/\n.mypy_cache/\n.ruff_cache/\n.coverage\nhtmlcov/\n
