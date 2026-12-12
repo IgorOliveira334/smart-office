@@ -98,7 +98,7 @@ Para gerar os gráficos e indicadores:
 py .\src\gerar_graficos.py
 ```
 
-## 📊 Sensores simulados
+## 🧪 Testes automatizados\n\nExecute os testes da simulação com:\n\n```bash\npy -m unittest discover -s tests -v\n```\n\nA integração contínua também executa os testes e verifica a sintaxe dos arquivos Python a cada push e pull request.\n\n## 📊 Sensores simulados
 
 | Sensor | Descrição |
 |---|---|
