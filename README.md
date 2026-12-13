@@ -1,133 +1,126 @@
-# 🏢 Smart Office
+# Smart Office
 
-Sistema de monitoramento inteligente de ambientes corporativos, desenvolvido em Python, com simulação de sensores, análise de dados e dashboard interativo.
+Projeto em **Python** que simula o monitoramento de um ambiente de escritório. A aplicação gera dados fictícios de temperatura, luminosidade e ocupação, armazena as medições em CSV e permite explorá-las em um dashboard interativo.
 
-## 📌 Sobre o projeto
+> **Importante:** os valores são simulados por código. O projeto não está conectado a sensores físicos e os resultados não representam medições reais de um escritório.
 
-O Smart Office é um projeto educacional que simula o monitoramento de um escritório por meio de sensores de temperatura, luminosidade e ocupação.
+## Funcionalidades
 
-Os dados são processados com Python e Pandas e apresentados em gráficos e indicadores através de uma aplicação interativa desenvolvida com Streamlit.
-
-**Importante:** os dados utilizados atualmente são simulados e não representam medições de sensores físicos.
-
-## 🚀 Funcionalidades
-
-- Simulação de sensores de temperatura.
+- Simulação de leituras de temperatura.
 - Simulação de luminosidade.
-- Simulação de ocupação do ambiente.
-- Armazenamento das medições em CSV.
-- Geração automática de gráficos.
-- Cálculo de indicadores.
-- Dashboard interativo.
-- Filtro de dados por período.
-- Visualização de histórico de medições.
-- Exportação dos dados filtrados em CSV.
-- Interface personalizada com CSS.
+- Simulação do estado de ocupação.
+- Geração e armazenamento de medições em arquivo CSV.
+- Leitura e validação dos dados para uso no dashboard.
+- Filtro do histórico por intervalo de datas.
+- Indicadores de médias para os sensores.
+- Gráficos temporais de temperatura, luminosidade e ocupação.
+- Exibição opcional da tabela de medições.
+- Exportação dos dados filtrados para CSV.
+- Estilização da interface por meio de arquivo CSS.
 
-## 🛠️ Tecnologias utilizadas
+## Tecnologias
 
-- Python
-- Pandas
-- NumPy
-- Matplotlib
-- Streamlit
-- HTML/CSS (personalização da interface)
+| Tecnologia | Utilização |
+| --- | --- |
+| Python | Simulação e lógica da aplicação |
+| NumPy | Geração de valores numéricos simulados |
+| Pandas | Leitura, organização e análise dos dados |
+| Streamlit | Dashboard interativo |
+| Matplotlib | Recursos de visualização usados nos scripts do projeto |
+| CSV | Armazenamento tabular das medições |
+| CSS | Personalização visual do dashboard |
 
-## 📂 Estrutura do projeto
+## Estrutura do projeto
 
 ```text
 smart-office/
-├── data/
-│   └── smart_office_data.csv
-├── src/
-│   ├── gerar_graficos.py
-│   └── simulador_smart_office.py
-├── graficos/
-│   ├── indicadores.csv
-│   ├── luminosidade.png
-│   ├── ocupacao.png
-│   └── temperatura.png
-├── app.py
-├── style.css
-├── requirements.txt
-├── README.md
-└── .gitignore
+├── data/                 # Dados gerados pela simulação
+├── src/                  # Scripts de simulação e geração de gráficos
+├── tests/                # Testes automatizados
+├── graficos/             # Gráficos e indicadores gerados
+├── app.py                # Aplicação Streamlit
+├── style.css             # Estilos do dashboard
+├── requirements.txt      # Dependências Python
+└── README.md
 ```
 
-## ⚙️ Instalação
+Os arquivos de dados e gráficos podem ser gerados durante a execução dos scripts; a estrutura pode variar conforme o estado do repositório.
 
-É necessário ter Python instalado.
+## Requisitos
+
+- Python instalado.
+- pip disponível pelo interpretador Python.
+- Dependências listadas em `requirements.txt`.
+
+## Instalação
 
 Clone o repositório:
 
 ```bash
 git clone https://github.com/IgorOliveira334/smart-office.git
-```
-
-Entre na pasta do projeto:
-
-```bash
 cd smart-office
 ```
 
 Instale as dependências:
 
-```bash
+**Windows**
+```powershell
 py -m pip install -r requirements.txt
 ```
 
-## ▶️ Como executar
+**Linux ou macOS**
+```bash
+python3 -m pip install -r requirements.txt
+```
 
-Para iniciar a aplicação:
+## Executar o dashboard
+
+Na pasta raiz do projeto:
 
 ```bash
 py -m streamlit run app.py
 ```
 
-O Streamlit disponibilizará o dashboard no navegador.
+Em Linux ou macOS, se necessário, utilize `python3 -m streamlit run app.py`.
 
-Para executar a simulação:
+O Streamlit inicia um servidor local e informa o endereço para abrir o dashboard no navegador.
 
-```bash
+## Executar os scripts
+
+Os scripts de simulação e geração de gráficos ficam na pasta `src/`. Execute-os a partir da raiz do repositório, por exemplo:
+
+```powershell
 py .\src\simulador_smart_office.py
-```
-
-Para gerar os gráficos e indicadores:
-
-```bash
 py .\src\gerar_graficos.py
 ```
 
-## 🧪 Testes automatizados\n\nExecute os testes da simulação com:\n\n```bash\npy -m unittest discover -s tests -v\n```\n\nA integração contínua também executa os testes e verifica a sintaxe dos arquivos Python a cada push e pull request.\n\n## 📊 Sensores simulados
+## Testes
 
-| Sensor | Descrição |
-|---|---|
-| sensor_temp | Temperatura do ambiente |
-| sensor_lux | Luminosidade do ambiente |
-| sensor_ocupacao | Ocupação do escritório |
+Se a pasta `tests/` estiver presente na versão clonada, execute os testes com:
 
-## 🎯 Objetivos de aprendizagem
+```bash
+py -m unittest discover -s tests -v
+```
 
-Este projeto foi desenvolvido para praticar:
+## Sensores simulados
 
-- Programação em Python.
-- Manipulação e análise de dados.
-- Visualização de informações.
-- Desenvolvimento de dashboards.
-- Organização de projetos.
-- Integração de bibliotecas Python.
+| Identificador | Dado representado |
+| --- | --- |
+| `sensor_temp` | Temperatura do ambiente |
+| `sensor_lux` | Luminosidade |
+| `sensor_ocupacao` | Estado/nível de ocupação |
 
-## 🔮 Melhorias futuras
+## Objetivo de aprendizagem
 
-- Integração com sensores físicos.
-- Atualização automática das medições.
-- Sistema de alertas.
-- Histórico avançado de dados.
-- Indicadores adicionais.
-- Melhorias na interface e experiência do usuário.
+O projeto permite praticar Python, geração de dados, manipulação de CSV, análise exploratória, visualização de informações e construção de dashboards.
 
-## 👨‍💻 Autor
+## Próximos passos possíveis
 
-**Igor Oliveira**
+- Integrar sensores físicos ou uma fonte real de telemetria.
+- Implementar atualização periódica das leituras.
+- Criar alertas baseados em limites configuráveis.
+- Ampliar os indicadores e os filtros do dashboard.
 
-Projeto desenvolvido para fins educacionais e construção de portfólio na área de tecnologia.
+## Autor
+
+**Igor Oliveira** · [GitHub](https://github.com/IgorOliveira334)
