@@ -1,7 +1,15 @@
+import tempfile
 import unittest
 from datetime import datetime
+from pathlib import Path
 
-from src.simulador_smart_office import gerar_dados, validar_configuracoes
+import pandas as pd
+
+from src.simulador_smart_office import (
+    gerar_dados,
+    salvar_dados,
+    validar_configuracoes,
+)
 
 
 class SimuladorSmartOfficeTests(unittest.TestCase):
@@ -37,18 +45,66 @@ class SimuladorSmartOfficeTests(unittest.TestCase):
 
         self.assertTrue(first.equals(second))
 
-    def test_occupancy_values_are_binary(self):
+    def test_sensor_values_stay_within_expected_ranges(self):
         data = gerar_dados(
             data_inicial=datetime(2026, 1, 5),
-            dias=2,
+            dias=7,
             intervalo=15,
-            seed=7,
+            seed=42,
         )
+
+        temperature = data.loc[
+            data["sensor_id"] == "sensor_temp", "valor"
+        ]
+        luminosity = data.loc[
+            data["sensor_id"] == "sensor_lux", "valor"
+        ]
         occupancy = data.loc[
             data["sensor_id"] == "sensor_ocupacao", "valor"
         ]
 
+        self.assertTrue(temperature.between(16, 32).all())
+        self.assertTrue(luminosity.between(0, 1000).all())
         self.assertTrue(set(occupancy.unique()).issubset({0, 1}))
+
+    def test_timestamps_follow_requested_interval(self):
+        data = gerar_dados(
+            data_inicial=datetime(2026, 1, 1),
+            dias=1,
+            intervalo=30,
+            seed=42,
+        )
+
+        timestamps = pd.DatetimeIndex(
+            data["timestamp"].drop_duplicates().sort_values()
+        )
+
+        self.assertEqual(len(timestamps), 48)
+        self.assertTrue(
+            (timestamps.to_series().diff().dropna() == pd.Timedelta(minutes=30)).all()
+        )
+
+    def test_saves_csv_and_creates_parent_directory(self):
+        data = gerar_dados(
+            data_inicial=datetime(2026, 1, 1),
+            dias=1,
+            intervalo=60,
+            seed=42,
+        )
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output = Path(temporary_directory) / "generated" / "measurements.csv"
+
+            salvar_dados(data, output)
+
+            self.assertTrue(output.is_file())
+            saved_data = pd.read_csv(output)
+
+            self.assertEqual(len(saved_data), len(data))
+            self.assertEqual(
+                list(saved_data.columns),
+                ["timestamp", "sensor_id", "valor"],
+            )
 
     def test_rejects_non_positive_configuration(self):
         with self.assertRaises(ValueError):
