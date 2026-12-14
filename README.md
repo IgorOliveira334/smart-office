@@ -44,8 +44,6 @@ smart-office/
 └── README.md
 ```
 
-Os arquivos de dados e gráficos podem ser gerados durante a execução dos scripts; a estrutura pode variar conforme o estado do repositório.
-
 ## Requisitos
 
 - Python instalado.
@@ -94,13 +92,17 @@ py .\src\simulador_smart_office.py
 py .\src\gerar_graficos.py
 ```
 
+O simulador atualiza o arquivo `data/smart_office_data.csv`, que é utilizado pelo dashboard e pelo gerador de gráficos.
+
 ## Testes
 
-Se a pasta `tests/` estiver presente na versão clonada, execute os testes com:
+Execute os testes automatizados a partir da raiz do repositório:
 
 ```bash
 py -m unittest discover -s tests -v
 ```
+
+Em Linux ou macOS, utilize `python3 -m unittest discover -s tests -v`.
 
 ## Sensores simulados
 
