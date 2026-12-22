@@ -17,7 +17,7 @@ Projeto em **Python** que simula o monitoramento de um ambiente de escritório. 
 - Gráficos de tendência diária e comparativo de ocupação.
 - Exportação das medições filtradas e do resumo diário para CSV.
 - Atualização manual dos dados no dashboard e cache com validade de 60 segundos.
-- Geração de gráficos PNG e indicadores em CSV.
+- Geração de gráficos PNG, indicadores gerais e resumo diário em CSV.
 - Testes automatizados e integração contínua com GitHub Actions.
 
 ## Tecnologias
@@ -41,7 +41,7 @@ smart-office/
 │       └── python-ci.yml
 ├── data/
 │   └── smart_office_data.csv
-├── graficos/
+├── graficos/                 # Arquivos gerados pelo relatório
 ├── src/
 │   ├── analise.py
 │   ├── gerar_graficos.py
@@ -136,7 +136,12 @@ Em Linux ou macOS:
 python3 src/gerar_graficos.py
 ```
 
-Os gráficos PNG e o arquivo `indicadores.csv` são salvos na pasta `graficos/`.
+Os arquivos são salvos na pasta `graficos/`:
+
+- `temperatura.png`, `luminosidade.png` e `ocupacao.png`: séries temporais dos sensores.
+- `temperatura_diaria.png` e `ocupacao_diaria.png`: tendências por dia.
+- `indicadores.csv`: indicadores gerais do período.
+- `resumo_diario.csv`: indicadores agrupados por data.
 
 ## Testes
 
