@@ -4,13 +4,19 @@ import math
 import pandas as pd
 import streamlit as st
 
+from src.analise import gerar_resumo_diario
+
 
 PASTA_PROJETO = Path(__file__).resolve().parent
 ARQUIVO_DADOS = PASTA_PROJETO / "data" / "smart_office_data.csv"
 ARQUIVO_CSS = PASTA_PROJETO / "style.css"
 
 COLUNAS_OBRIGATORIAS = {"timestamp", "sensor_id", "valor"}
-SENSORES_ESPERADOS = {"sensor_temp", "sensor_lux", "sensor_ocupacao"}
+LIMITES_SENSORES = {
+    "sensor_temp": (16, 32),
+    "sensor_lux": (0, 1000),
+    "sensor_ocupacao": (0, 1),
+}
 
 
 st.set_page_config(
@@ -51,22 +57,40 @@ def carregar_dados():
     if not dados["valor"].map(lambda valor: math.isfinite(float(valor))).all():
         raise ValueError("O CSV contém valores numéricos não finitos.")
 
-    sensores_invalidos = set(dados["sensor_id"].unique()) - SENSORES_ESPERADOS
+    sensores_invalidos = set(dados["sensor_id"].unique()) - set(LIMITES_SENSORES)
     if sensores_invalidos:
         raise ValueError(
             "O CSV contém sensores desconhecidos: "
             + ", ".join(sorted(sensores_invalidos))
         )
 
-    ocupacao = dados.loc[dados["sensor_id"] == "sensor_ocupacao", "valor"]
-    if not ocupacao.isin([0, 1]).all():
-        raise ValueError("Os valores do sensor de ocupação devem ser 0 ou 1.")
+    for sensor, (minimo, maximo) in LIMITES_SENSORES.items():
+        valores = dados.loc[dados["sensor_id"] == sensor, "valor"]
+        if not valores.between(minimo, maximo).all():
+            raise ValueError(
+                f"Existem valores fora do intervalo permitido para {sensor} "
+                f"({minimo} a {maximo})."
+            )
 
-    return dados.sort_values("timestamp")
+    duplicados = dados.duplicated(subset=["timestamp", "sensor_id"])
+    if duplicados.any():
+        raise ValueError("O CSV contém medições duplicadas para o mesmo sensor e horário.")
+
+    return dados.sort_values("timestamp").reset_index(drop=True)
 
 
 def filtrar_sensor(dados, sensor):
     return dados[dados["sensor_id"] == sensor].copy()
+
+
+def exibir_grafico(dados, titulo, eixo_y):
+    st.subheader(titulo)
+    serie = dados.set_index("timestamp")["valor"]
+    st.line_chart(
+        serie,
+        x_label="Data e horário",
+        y_label=eixo_y,
+    )
 
 
 def main():
@@ -87,8 +111,14 @@ def main():
 
     try:
         dados = carregar_dados()
-    except (FileNotFoundError, ValueError, pd.errors.ParserError, pd.errors.EmptyDataError) as erro:
+    except (
+        FileNotFoundError,
+        ValueError,
+        pd.errors.ParserError,
+        pd.errors.EmptyDataError,
+    ) as erro:
         st.error(f"Não foi possível carregar os dados: {erro}")
+        st.info("Confira o arquivo data/smart_office_data.csv ou execute o simulador.")
         return
 
     if dados.empty:
@@ -148,102 +178,138 @@ def main():
     media_luminosidade = luminosidade["valor"].mean()
     percentual_ocupacao = ocupacao["valor"].mean() * 100
 
-    st.markdown("---")
-    st.header("📊 Indicadores gerais")
-
     coluna1, coluna2, coluna3 = st.columns(3)
     coluna1.metric("🌡️ Temperatura média", f"{media_temperatura:.2f} °C")
     coluna2.metric("☀️ Luminosidade média", f"{media_luminosidade:.2f} lux")
     coluna3.metric("👥 Ocupação média", f"{percentual_ocupacao:.2f}%")
 
-    coluna1, coluna2, coluna3 = st.columns(3)
-    coluna1.metric("Temperatura máxima", f"{temperatura['valor'].max():.2f} °C")
-    coluna2.metric("Temperatura mínima", f"{temperatura['valor'].min():.2f} °C")
-    coluna3.metric("Pico de ocupação", f"{ocupacao['valor'].max():.0f}")
+    abas = st.tabs(["📊 Visão geral", "📅 Análise diária", "📋 Dados e exportação"])
 
-    st.markdown("---")
-    st.header("🚨 Alertas configuráveis")
-    limite_temperatura = st.sidebar.number_input(
-        "Temperatura máxima desejada (°C)",
-        min_value=10.0,
-        max_value=40.0,
-        value=28.0,
-        step=0.5,
-    )
-    limite_luminosidade = st.sidebar.number_input(
-        "Luminosidade mínima desejada (lux)",
-        min_value=0.0,
-        max_value=1000.0,
-        value=150.0,
-        step=10.0,
-    )
+    with abas[0]:
+        st.header("Indicadores do período")
+        coluna1, coluna2, coluna3 = st.columns(3)
+        coluna1.metric("Temperatura máxima", f"{temperatura['valor'].max():.2f} °C")
+        coluna2.metric("Temperatura mínima", f"{temperatura['valor'].min():.2f} °C")
+        coluna3.metric("Total de medições", f"{len(dados_filtrados):,}".replace(",", "."))
 
-    alertas = []
-    if temperatura["valor"].max() > limite_temperatura:
-        alertas.append(
-            f"A temperatura máxima ({temperatura['valor'].max():.2f} °C) "
-            f"ultrapassou o limite de {limite_temperatura:.1f} °C."
+        st.markdown("---")
+        st.header("🚨 Alertas configuráveis")
+
+        limite_temperatura = st.sidebar.number_input(
+            "Temperatura máxima desejada (°C)",
+            min_value=16.0,
+            max_value=32.0,
+            value=28.0,
+            step=0.5,
+        )
+        limite_luminosidade = st.sidebar.number_input(
+            "Luminosidade mínima desejada (lux)",
+            min_value=0.0,
+            max_value=1000.0,
+            value=150.0,
+            step=10.0,
         )
 
-    luminosidade_diurna = luminosidade.loc[luminosidade["valor"] > 0, "valor"]
-    if not luminosidade_diurna.empty and luminosidade_diurna.mean() < limite_luminosidade:
-        alertas.append(
-            f"A luminosidade média durante os períodos iluminados "
-            f"({luminosidade_diurna.mean():.2f} lux) está abaixo de "
-            f"{limite_luminosidade:.0f} lux."
+        alertas = []
+        if temperatura["valor"].max() > limite_temperatura:
+            alertas.append(
+                f"A temperatura máxima ({temperatura['valor'].max():.2f} °C) "
+                f"ultrapassou o limite de {limite_temperatura:.1f} °C."
+            )
+
+        luminosidade_diurna = luminosidade.loc[luminosidade["valor"] > 0, "valor"]
+        if (
+            not luminosidade_diurna.empty
+            and luminosidade_diurna.mean() < limite_luminosidade
+        ):
+            alertas.append(
+                f"A luminosidade média durante os períodos iluminados "
+                f"({luminosidade_diurna.mean():.2f} lux) está abaixo de "
+                f"{limite_luminosidade:.0f} lux."
+            )
+
+        if alertas:
+            for alerta in alertas:
+                st.warning(alerta)
+        else:
+            st.success("Nenhum limite configurado foi ultrapassado no período selecionado.")
+
+        st.markdown("---")
+        st.header("📈 Monitoramento dos sensores")
+        exibir_grafico(temperatura, "🌡️ Temperatura", "Temperatura (°C)")
+        exibir_grafico(luminosidade, "☀️ Luminosidade", "Luminosidade (lux)")
+        exibir_grafico(
+            ocupacao,
+            "👥 Ocupação do escritório",
+            "Ocupação (0 = vazio, 1 = ocupado)",
         )
 
-    if alertas:
-        for alerta in alertas:
-            st.warning(alerta)
-    else:
-        st.success("Nenhum limite configurado foi ultrapassado no período selecionado.")
+    with abas[1]:
+        st.header("📅 Comparativo por dia")
+        resumo = gerar_resumo_diario(dados_filtrados)
 
-    st.markdown("---")
-    st.header("📈 Monitoramento dos sensores")
+        if resumo.empty:
+            st.info("Não há dados suficientes para montar o resumo diário.")
+        else:
+            st.caption(
+                "A luminosidade média considera somente leituras acima de zero, "
+                "para não misturar períodos sem luz com os períodos iluminados."
+            )
+            st.dataframe(
+                resumo.rename(columns={
+                    "data": "Data",
+                    "temperatura_media": "Temperatura média (°C)",
+                    "temperatura_maxima": "Temperatura máxima (°C)",
+                    "luminosidade_media_diurna": "Luminosidade diurna média (lux)",
+                    "ocupacao_percentual": "Ocupação (%)",
+                    "total_medicoes": "Medições",
+                }),
+                use_container_width=True,
+                hide_index=True,
+            )
 
-    coluna1, coluna2 = st.columns(2)
-    with coluna1:
-        st.subheader("🌡️ Temperatura")
-        st.line_chart(
-            temperatura.set_index("timestamp")["valor"],
-            x_label="Data e horário",
-            y_label="Temperatura (°C)",
-        )
+            st.subheader("Tendência diária de temperatura")
+            st.line_chart(
+                resumo.set_index("data")[["temperatura_media", "temperatura_maxima"]],
+                x_label="Dia",
+                y_label="Temperatura (°C)",
+            )
 
-    with coluna2:
-        st.subheader("☀️ Luminosidade")
-        st.line_chart(
-            luminosidade.set_index("timestamp")["valor"],
-            x_label="Data e horário",
-            y_label="Luminosidade (lux)",
-        )
+            st.subheader("Ocupação média por dia")
+            st.bar_chart(
+                resumo.set_index("data")["ocupacao_percentual"],
+                x_label="Dia",
+                y_label="Ocupação (%)",
+            )
 
-    st.subheader("👥 Ocupação do escritório")
-    st.line_chart(
-        ocupacao.set_index("timestamp")["valor"],
-        x_label="Data e horário",
-        y_label="Ocupação (0 = vazio, 1 = ocupado)",
-    )
+            st.download_button(
+                "📥 Baixar resumo diário em CSV",
+                data=resumo.to_csv(index=False).encode("utf-8-sig"),
+                file_name="smart_office_resumo_diario.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
 
-    st.markdown("---")
-    st.header("📋 Dados dos sensores")
-    if st.checkbox("Mostrar tabela de medições"):
-        st.dataframe(
-            dados_filtrados.sort_values("timestamp"),
+    with abas[2]:
+        st.header("📋 Histórico de medições")
+        st.caption("Visualize e exporte os registros do período selecionado.")
+        st.download_button(
+            "📥 Baixar medições filtradas em CSV",
+            data=dados_filtrados.to_csv(index=False).encode("utf-8-sig"),
+            file_name="smart_office_dados.csv",
+            mime="text/csv",
             use_container_width=True,
-            hide_index=True,
         )
 
-    st.download_button(
-        label="📥 Baixar dados filtrados em CSV",
-        data=dados_filtrados.to_csv(index=False).encode("utf-8-sig"),
-        file_name="smart_office_dados.csv",
-        mime="text/csv",
-    )
+        if st.checkbox("Mostrar tabela de medições"):
+            st.dataframe(
+                dados_filtrados.sort_values("timestamp"),
+                use_container_width=True,
+                hide_index=True,
+            )
 
     st.sidebar.markdown("---")
-    st.sidebar.caption("Smart Office | Versão 2.1")
+    st.sidebar.caption("Smart Office | Versão 2.2")
     st.caption(
         "Smart Office — Projeto educacional de monitoramento com dados simulados. "
         "Não representa sensores reais."
