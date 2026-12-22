@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.analise import gerar_resumo_diario
 from src.simulador_smart_office import (
     gerar_dados,
     salvar_dados,
@@ -91,6 +92,37 @@ class SimuladorSmartOfficeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 salvar_dados(pd.DataFrame({"timestamp": []}), output)
             self.assertFalse(output.exists())
+
+
+class AnaliseSmartOfficeTests(unittest.TestCase):
+    def test_daily_summary_calculates_metrics(self):
+        dados = pd.DataFrame([
+            {"timestamp": "2026-01-01 08:00", "sensor_id": "sensor_temp", "valor": 22.0},
+            {"timestamp": "2026-01-01 09:00", "sensor_id": "sensor_temp", "valor": 24.0},
+            {"timestamp": "2026-01-01 08:00", "sensor_id": "sensor_lux", "valor": 0.0},
+            {"timestamp": "2026-01-01 09:00", "sensor_id": "sensor_lux", "valor": 200.0},
+            {"timestamp": "2026-01-01 08:00", "sensor_id": "sensor_ocupacao", "valor": 1},
+            {"timestamp": "2026-01-01 09:00", "sensor_id": "sensor_ocupacao", "valor": 0},
+        ])
+
+        resumo = gerar_resumo_diario(dados)
+
+        self.assertEqual(len(resumo), 1)
+        self.assertEqual(resumo.loc[0, "temperatura_media"], 23.0)
+        self.assertEqual(resumo.loc[0, "temperatura_maxima"], 24.0)
+        self.assertEqual(resumo.loc[0, "luminosidade_media_diurna"], 200.0)
+        self.assertEqual(resumo.loc[0, "ocupacao_percentual"], 50.0)
+        self.assertEqual(resumo.loc[0, "total_medicoes"], 6)
+
+    def test_daily_summary_returns_empty_frame_for_empty_input(self):
+        dados = pd.DataFrame(columns=["timestamp", "sensor_id", "valor"])
+        resumo = gerar_resumo_diario(dados)
+        self.assertTrue(resumo.empty)
+        self.assertIn("ocupacao_percentual", resumo.columns)
+
+    def test_daily_summary_rejects_missing_columns(self):
+        with self.assertRaises(ValueError):
+            gerar_resumo_diario(pd.DataFrame({"timestamp": []}))
 
 
 if __name__ == "__main__":
