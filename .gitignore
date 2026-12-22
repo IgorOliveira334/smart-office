@@ -1,6 +1,26 @@
+# Python
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+
+# Environment and local credentials
 .env
-.vscode/\n\n# Streamlit local secrets\n.streamlit/secrets.toml\n.streamlit/credentials.toml\n\n# Python tooling\n.pytest_cache/\n.mypy_cache/\n.ruff_cache/\n.coverage\nhtmlcov/\n
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.streamlit/credentials.toml
+
+# IDE
+.vscode/
+
+# Test and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated data and charts (keep tracked examples)
+# data/*.csv
+# graficos/*.png
