@@ -1,86 +1,88 @@
-
 from pathlib import Path
 
-import pandas as pd
 import matplotlib.pyplot as plt
+import pandas as pd
 
 
 PASTA_PROJETO = Path(__file__).resolve().parent.parent
 ARQUIVO_DADOS = PASTA_PROJETO / "data" / "smart_office_data.csv"
 PASTA_GRAFICOS = PASTA_PROJETO / "graficos"
 
+COLUNAS_OBRIGATORIAS = {"timestamp", "sensor_id", "valor"}
+SENSORES_ESPERADOS = {"sensor_temp", "sensor_lux", "sensor_ocupacao"}
+
 
 def carregar_dados():
     if not ARQUIVO_DADOS.exists():
-        raise FileNotFoundError("Arquivo CSV não encontrado.")
+        raise FileNotFoundError(f"Arquivo CSV não encontrado: {ARQUIVO_DADOS}")
 
-    dados = pd.read_csv(
-        ARQUIVO_DADOS,
-        parse_dates=["timestamp"]
-    )
+    dados = pd.read_csv(ARQUIVO_DADOS)
 
-    dados["valor"] = pd.to_numeric(
-        dados["valor"],
-        errors="raise"
-    )
+    if not COLUNAS_OBRIGATORIAS.issubset(dados.columns):
+        raise ValueError(
+            "O CSV precisa conter as colunas: timestamp, sensor_id e valor."
+        )
 
-    return dados
+    dados["timestamp"] = pd.to_datetime(dados["timestamp"], errors="coerce")
+    dados["valor"] = pd.to_numeric(dados["valor"], errors="coerce")
+
+    if dados[["timestamp", "sensor_id", "valor"]].isna().any().any():
+        raise ValueError("O CSV contém datas, sensores ou valores vazios/inválidos.")
+
+    if not dados["valor"].map(lambda valor: pd.notna(valor) and abs(valor) != float("inf")).all():
+        raise ValueError("O CSV contém valores numéricos não finitos.")
+
+    sensores_encontrados = set(dados["sensor_id"].unique())
+    sensores_invalidos = sensores_encontrados - SENSORES_ESPERADOS
+    if sensores_invalidos:
+        raise ValueError(
+            "O CSV contém identificadores de sensores desconhecidos: "
+            + ", ".join(sorted(sensores_invalidos))
+        )
+
+    return dados.sort_values("timestamp")
 
 
 def separar_dados(dados):
-    temperatura = dados[
-        dados["sensor_id"] == "sensor_temp"
-    ].copy()
-
-    luminosidade = dados[
-        dados["sensor_id"] == "sensor_lux"
-    ].copy()
-
-    ocupacao = dados[
-        dados["sensor_id"] == "sensor_ocupacao"
-    ].copy()
-
-    return temperatura, luminosidade, ocupacao
-
-
-def gerar_grafico( dados, titulo, eixo_y, arquivo, cor):
-    plt.figure(figsize=(12, 6))
-
-    plt.plot(
-        dados["timestamp"],
-        dados["valor"],
-        color=cor,
-        linewidth=1.5
+    return tuple(
+        dados[dados["sensor_id"] == sensor].copy()
+        for sensor in ("sensor_temp", "sensor_lux", "sensor_ocupacao")
     )
 
-    plt.title(titulo)
-    plt.xlabel("Data e horário")
-    plt.ylabel(eixo_y)
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
 
-    plt.savefig(PASTA_GRAFICOS / arquivo, dpi=150)
-    plt.close()
+def gerar_grafico(dados, titulo, eixo_y, arquivo, cor):
+    figura, eixo = plt.subplots(figsize=(12, 6))
+    try:
+        eixo.plot(
+            dados["timestamp"],
+            dados["valor"],
+            color=cor,
+            linewidth=1.5,
+        )
+        eixo.set_title(titulo)
+        eixo.set_xlabel("Data e horário")
+        eixo.set_ylabel(eixo_y)
+        eixo.grid(True, alpha=0.3)
+        figura.tight_layout()
+        figura.savefig(PASTA_GRAFICOS / arquivo, dpi=150)
+    finally:
+        plt.close(figura)
 
     print(f"Gráfico criado: {arquivo}")
 
 
 def gerar_indicadores(temperatura, luminosidade, ocupacao):
-    media_temperatura = temperatura["valor"].mean()
-    media_luminosidade = luminosidade["valor"].mean()
-    percentual_ocupacao = ocupacao["valor"].mean() * 100
-
     indicadores = pd.DataFrame({
         "indicador": [
             "Temperatura média (°C)",
             "Luminosidade média (lux)",
-            "Ocupação (%)"
+            "Ocupação (%)",
         ],
         "valor": [
-            round(media_temperatura, 2),
-            round(media_luminosidade, 2),
-            round(percentual_ocupacao, 2)
-        ]
+            round(temperatura["valor"].mean(), 2),
+            round(luminosidade["valor"].mean(), 2),
+            round(ocupacao["valor"].mean() * 100, 2),
+        ],
     })
 
     arquivo = PASTA_GRAFICOS / "indicadores.csv"
@@ -93,10 +95,9 @@ def gerar_indicadores(temperatura, luminosidade, ocupacao):
 
 def gerar_dashboard():
     dados = carregar_dados()
-
     temperatura, luminosidade, ocupacao = separar_dados(dados)
 
-    if temperatura.empty or luminosidade.empty or ocupacao.empty:
+    if any(sensor.empty for sensor in (temperatura, luminosidade, ocupacao)):
         raise ValueError("Um ou mais sensores não possuem dados.")
 
     PASTA_GRAFICOS.mkdir(parents=True, exist_ok=True)
@@ -106,31 +107,23 @@ def gerar_dashboard():
         "Temperatura do Smart Office",
         "Temperatura (°C)",
         "temperatura.png",
-        "red"
+        "red",
     )
-
     gerar_grafico(
         luminosidade,
         "Luminosidade do Smart Office",
         "Luminosidade (lux)",
         "luminosidade.png",
-        "orange"
+        "orange",
     )
-
     gerar_grafico(
         ocupacao,
         "Ocupação do Smart Office",
         "Ocupação (0 = vazio, 1 = ocupado)",
         "ocupacao.png",
-        "green"
+        "green",
     )
-
-    gerar_indicadores(
-        temperatura,
-        luminosidade,
-        ocupacao
-    )
-
+    gerar_indicadores(temperatura, luminosidade, ocupacao)
     print("\nDashboard gerado com sucesso!")
 
 
