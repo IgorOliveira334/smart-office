@@ -2,21 +2,22 @@
 
 Projeto em **Python** que simula o monitoramento de um ambiente de escritório. A aplicação gera dados fictícios de temperatura, luminosidade e ocupação, armazena as medições em CSV e permite explorá-las em um dashboard interativo.
 
-> **Importante:** os valores são simulados por código. O projeto não está conectado a sensores físicos e os resultados não representam medições reais de um escritório.
+> **Importante:** os valores são simulados por código. O projeto não está conectado a sensores físicos e os resultados não representam medições reais.
 
 ## Funcionalidades
 
-- Simulação de leituras de temperatura.
-- Simulação de luminosidade.
-- Simulação do estado de ocupação.
-- Geração e armazenamento de medições em arquivo CSV.
-- Leitura e validação dos dados para uso no dashboard.
-- Filtro do histórico por intervalo de datas.
-- Indicadores de médias para os sensores.
+- Simulação de leituras de temperatura, luminosidade e ocupação.
+- Geração e armazenamento de medições em CSV.
+- Validação dos dados antes da análise e da visualização.
+- Dashboard interativo com filtros por intervalo de datas.
+- Indicadores de médias, temperaturas mínima e máxima e pico de ocupação.
 - Gráficos temporais de temperatura, luminosidade e ocupação.
+- Alertas configuráveis para temperatura e luminosidade.
+- Atualização manual dos dados no dashboard e cache com validade de 60 segundos.
 - Exibição opcional da tabela de medições.
 - Exportação dos dados filtrados para CSV.
-- Estilização da interface por meio de arquivo CSS.
+- Geração de gráficos PNG e indicadores em CSV.
+- Testes automatizados e integração contínua com GitHub Actions.
 
 ## Tecnologias
 
@@ -26,7 +27,7 @@ Projeto em **Python** que simula o monitoramento de um ambiente de escritório. 
 | NumPy | Geração de valores numéricos simulados |
 | Pandas | Leitura, organização e análise dos dados |
 | Streamlit | Dashboard interativo |
-| Matplotlib | Recursos de visualização usados nos scripts do projeto |
+| Matplotlib | Geração de gráficos PNG |
 | CSV | Armazenamento tabular das medições |
 | CSS | Personalização visual do dashboard |
 
@@ -34,21 +35,31 @@ Projeto em **Python** que simula o monitoramento de um ambiente de escritório. 
 
 ```text
 smart-office/
-├── data/                 # Dados gerados pela simulação
-├── src/                  # Scripts de simulação e geração de gráficos
-├── tests/                # Testes automatizados
-├── graficos/             # Gráficos e indicadores gerados
-├── app.py                # Aplicação Streamlit
-├── style.css             # Estilos do dashboard
-├── requirements.txt      # Dependências Python
+├── .github/
+│   └── workflows/
+│       └── python-ci.yml
+├── data/
+│   └── smart_office_data.csv
+├── graficos/
+│   ├── indicadores.csv
+│   ├── luminosidade.png
+│   ├── ocupacao.png
+│   └── temperatura.png
+├── src/
+│   ├── gerar_graficos.py
+│   └── simulador_smart_office.py
+├── tests/
+│   └── test_simulador.py
+├── app.py
+├── requirements.txt
+├── style.css
+├── .gitignore
 └── README.md
 ```
 
-Os arquivos de dados e gráficos podem ser gerados durante a execução dos scripts; a estrutura pode variar conforme o estado do repositório.
-
 ## Requisitos
 
-- Python instalado.
+- Python 3.10 ou superior.
 - pip disponível pelo interpretador Python.
 - Dependências listadas em `requirements.txt`.
 
@@ -61,65 +72,109 @@ git clone https://github.com/IgorOliveira334/smart-office.git
 cd smart-office
 ```
 
-Instale as dependências:
+(Opcional, recomendado) crie e ative um ambiente virtual.
 
-**Windows**
+**Windows (PowerShell):**
+
 ```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+py -m pip install --upgrade pip
 py -m pip install -r requirements.txt
 ```
 
-**Linux ou macOS**
+**Linux ou macOS:**
+
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install --upgrade pip
 python3 -m pip install -r requirements.txt
 ```
 
-## Executar o dashboard
+## Executar o projeto
 
-Na pasta raiz do projeto:
+### 1. Gerar os dados simulados
 
-```bash
-py -m streamlit run app.py
-```
-
-Em Linux ou macOS, se necessário, utilize `python3 -m streamlit run app.py`.
-
-O Streamlit inicia um servidor local e informa o endereço para abrir o dashboard no navegador.
-
-## Executar os scripts
-
-Os scripts de simulação e geração de gráficos ficam na pasta `src/`. Execute-os a partir da raiz do repositório, por exemplo:
+Execute a partir da pasta raiz:
 
 ```powershell
 py .\src\simulador_smart_office.py
+```
+
+Em Linux ou macOS:
+
+```bash
+python3 src/simulador_smart_office.py
+```
+
+O simulador cria, se necessário, a pasta `data/` e grava as medições em `data/smart_office_data.csv`. A execução padrão gera sete dias de dados, com uma leitura a cada 15 minutos para cada sensor.
+
+### 2. Abrir o dashboard
+
+Na pasta raiz do projeto:
+
+```powershell
+py -m streamlit run app.py
+```
+
+Em Linux ou macOS:
+
+```bash
+python3 -m streamlit run app.py
+```
+
+O Streamlit inicia um servidor local e informa o endereço para abrir o dashboard no navegador. Na barra lateral, é possível selecionar o período, configurar limites de alerta e atualizar os dados manualmente.
+
+### 3. Gerar gráficos e indicadores em arquivos
+
+```powershell
 py .\src\gerar_graficos.py
 ```
 
-## Testes
-
-Se a pasta `tests/` estiver presente na versão clonada, execute os testes com:
+Em Linux ou macOS:
 
 ```bash
+python3 src/gerar_graficos.py
+```
+
+Os gráficos PNG e o arquivo `indicadores.csv` são salvos na pasta `graficos/`.
+
+## Testes
+
+Execute os testes automatizados a partir da raiz do repositório:
+
+```powershell
 py -m unittest discover -s tests -v
 ```
+
+Em Linux ou macOS:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+A integração contínua também executa os testes e verifica a sintaxe dos arquivos Python a cada push e pull request.
 
 ## Sensores simulados
 
 | Identificador | Dado representado |
 | --- | --- |
-| `sensor_temp` | Temperatura do ambiente |
-| `sensor_lux` | Luminosidade |
-| `sensor_ocupacao` | Estado/nível de ocupação |
+| `sensor_temp` | Temperatura do ambiente, em °C |
+| `sensor_lux` | Luminosidade, em lux |
+| `sensor_ocupacao` | Estado de ocupação: 0 (vazio) ou 1 (ocupado) |
 
 ## Objetivo de aprendizagem
 
-O projeto permite praticar Python, geração de dados, manipulação de CSV, análise exploratória, visualização de informações e construção de dashboards.
+O projeto permite praticar Python, geração de dados, manipulação de CSV, análise exploratória, visualização de informações, testes automatizados e construção de dashboards.
 
-## Próximos passos possíveis
+## Próximos passos
 
 - Integrar sensores físicos ou uma fonte real de telemetria.
-- Implementar atualização periódica das leituras.
-- Criar alertas baseados em limites configuráveis.
-- Ampliar os indicadores e os filtros do dashboard.
+- Implementar atualização automática periódica das leituras.
+- Ampliar os alertas com notificações e histórico de ocorrências.
+- Adicionar novos sensores e indicadores de eficiência energética.
+- Evoluir os filtros e permitir comparar períodos diferentes.
 
 ## Autor
 
