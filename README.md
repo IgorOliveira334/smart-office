@@ -8,14 +8,15 @@ Projeto em **Python** que simula o monitoramento de um ambiente de escritório. 
 
 - Simulação de leituras de temperatura, luminosidade e ocupação.
 - Geração e armazenamento de medições em CSV.
-- Validação dos dados antes da análise e da visualização.
+- Validação de parâmetros, dados, faixas dos sensores e medições duplicadas.
 - Dashboard interativo com filtros por intervalo de datas.
-- Indicadores de médias, temperaturas mínima e máxima e pico de ocupação.
+- Indicadores de médias, temperaturas mínima e máxima, ocupação e volume de medições.
 - Gráficos temporais de temperatura, luminosidade e ocupação.
 - Alertas configuráveis para temperatura e luminosidade.
+- Análise diária com temperatura média/máxima, luminosidade diurna média e ocupação percentual.
+- Gráficos de tendência diária e comparativo de ocupação.
+- Exportação das medições filtradas e do resumo diário para CSV.
 - Atualização manual dos dados no dashboard e cache com validade de 60 segundos.
-- Exibição opcional da tabela de medições.
-- Exportação dos dados filtrados para CSV.
 - Geração de gráficos PNG e indicadores em CSV.
 - Testes automatizados e integração contínua com GitHub Actions.
 
@@ -41,11 +42,8 @@ smart-office/
 ├── data/
 │   └── smart_office_data.csv
 ├── graficos/
-│   ├── indicadores.csv
-│   ├── luminosidade.png
-│   ├── ocupacao.png
-│   └── temperatura.png
 ├── src/
+│   ├── analise.py
 │   ├── gerar_graficos.py
 │   └── simulador_smart_office.py
 ├── tests/
@@ -174,7 +172,6 @@ O projeto permite praticar Python, geração de dados, manipulação de CSV, an�
 - Implementar atualização automática periódica das leituras.
 - Ampliar os alertas com notificações e histórico de ocorrências.
 - Adicionar novos sensores e indicadores de eficiência energética.
-- Evoluir os filtros e permitir comparar períodos diferentes.
 
 ## Autor
 
